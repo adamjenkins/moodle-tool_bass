@@ -139,7 +139,7 @@ final class roundtrip_test extends \advanced_testcase {
         $cmrecord['lang'] = (string) $cmrecord['lang'];
         if (isset($instance['displayoptions'])) {
             // Serialised display options: the generator stores numbers, the form strings.
-            $options = unserialize((string) $instance['displayoptions'], ['allowed_classes' => false]);
+            $options = unserialize_array((string) $instance['displayoptions']);
             $instance['displayoptions'] = is_array($options) ? array_map('strval', $options) : $instance['displayoptions'];
         }
         if (array_key_exists('activity', $instance) && (string) $instance['activity'] === '') {
