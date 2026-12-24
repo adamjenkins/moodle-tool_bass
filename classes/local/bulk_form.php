@@ -30,7 +30,8 @@ namespace tool_bass\local;
  * - every remaining setting gets its own "Change" box (bass_change[<element name>]) and is
  *   disabled while the box is unticked;
  * - the grade to pass gets an "as a percentage of each activity's maximum grade" choice, and
- *   quizzes get a maximum grade setting (the quiz form has none);
+ *   quizzes get a maximum grade setting (the quiz form has none) when the user may change it on
+ *   any quiz of the course (mod/quiz:manage; the planner checks each quiz);
  * - the edit page's buttons are replaced by Preview, Apply changes and Save configuration.
  *
  * Only ticked settings are ever read ({@see change_request::from_form()}). A setting is
@@ -394,7 +395,7 @@ class bulk_form {
         // disables the setting until it is ticked; the grade to pass type and the quiz maximum
         // grade. QuickForm's insertElementBefore() refuses names that several radios share, so
         // the list is built here.
-        $addmaxgrade = $isquiz && isset($this->settings['gradepass']);
+        $addmaxgrade = $isquiz && isset($this->settings['gradepass']) && $this->can_change_maxgrade();
         $final = [];
         $added = [];
         $seen = [];
@@ -523,6 +524,20 @@ class bulk_form {
             return (string) $value;
         }
         return post_values::display($element, $post);
+    }
+
+    /**
+     * Whether the user may change the maximum grade of any quiz of the course.
+     *
+     * @return bool
+     */
+    protected function can_change_maxgrade(): bool {
+        foreach (get_fast_modinfo($this->representative->course)->get_instances_of('quiz') as $cm) {
+            if (has_capability('mod/quiz:manage', $cm->context)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**

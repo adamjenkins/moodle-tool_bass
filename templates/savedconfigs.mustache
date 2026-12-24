@@ -25,38 +25,41 @@
     * none
 
     Data attributes required for JS:
-    * none
+    * data-region="tool_bass-sortable" - a table whose rows can be sorted
+    * data-sorttype on a th - text or number: the column can be sorted
+    * data-sortvalue on a td - the value to sort by, when it is not the cell's text
 
     Context variables required for this template:
     * hasconfigs bool - whether the course has any configuration
     * configs array - the course's configurations, sorted by name
       * name string - the configuration's name
+      * timesort int - when it was last saved, as a timestamp, to sort by
       * timemodified string - when it was last saved, formatted
       * loadurl string - the URL that loads it into the form
       * deleteurl string - the URL that asks to delete it
     * haspresets bool - whether the site has any admin preset
-    * presets array - the admin presets, sorted by name (name, timemodified, loadurl)
+    * presets array - the admin presets, sorted by name (name, timesort, timemodified, loadurl)
 
     Example context (json):
     {
         "hasconfigs": true,
         "configs": [
-            {"name": "Exam review options", "timemodified": "3/10/26, 09:15", "loadurl": "#", "deleteurl": "#"}
+            {"name": "Exam review options", "timesort": 1790986500, "timemodified": "3/10/26, 09:15", "loadurl": "#", "deleteurl": "#"}
         ],
         "haspresets": true,
         "presets": [
-            {"name": "Department exam setup", "timemodified": "1/10/26, 12:00", "loadurl": "#"}
+            {"name": "Department exam setup", "timesort": 1790823600, "timemodified": "1/10/26, 12:00", "loadurl": "#"}
         ]
     }
 }}
 <div class="mb-3" data-region="tool_bass-savedconfigs">
     <h3 class="h5">{{#str}}savedconfigs, tool_bass{{/str}}</h3>
     {{#hasconfigs}}
-        <table class="table table-sm generaltable w-auto">
+        <table class="table table-sm generaltable w-auto" data-region="tool_bass-sortable">
             <thead>
                 <tr>
-                    <th scope="col">{{#str}}configname, tool_bass{{/str}}</th>
-                    <th scope="col">{{#str}}configsavedon, tool_bass{{/str}}</th>
+                    <th scope="col" data-sorttype="text" aria-sort="ascending">{{< tool_bass/sortbutton }}{{$label}}{{#str}}configname, tool_bass{{/str}}{{/label}}{{/ tool_bass/sortbutton }}</th>
+                    <th scope="col" data-sorttype="number">{{< tool_bass/sortbutton }}{{$label}}{{#str}}configsavedon, tool_bass{{/str}}{{/label}}{{/ tool_bass/sortbutton }}</th>
                     <th scope="col"><span class="visually-hidden">{{#str}}actions{{/str}}</span></th>
                 </tr>
             </thead>
@@ -64,7 +67,7 @@
                 {{#configs}}
                     <tr>
                         <td>{{name}}</td>
-                        <td>{{timemodified}}</td>
+                        <td data-sortvalue="{{timesort}}">{{timemodified}}</td>
                         <td class="text-nowrap">
                             <a class="btn btn-secondary btn-sm" href="{{loadurl}}">
                                 {{#str}}load, tool_bass{{/str}}<span class="visually-hidden"> {{name}}</span>
@@ -83,11 +86,11 @@
     {{/hasconfigs}}
     {{#haspresets}}
         <h3 class="h5">{{#str}}adminpresets, tool_bass{{/str}}</h3>
-        <table class="table table-sm generaltable w-auto">
+        <table class="table table-sm generaltable w-auto" data-region="tool_bass-sortable">
             <thead>
                 <tr>
-                    <th scope="col">{{#str}}presetname, tool_bass{{/str}}</th>
-                    <th scope="col">{{#str}}configsavedon, tool_bass{{/str}}</th>
+                    <th scope="col" data-sorttype="text" aria-sort="ascending">{{< tool_bass/sortbutton }}{{$label}}{{#str}}presetname, tool_bass{{/str}}{{/label}}{{/ tool_bass/sortbutton }}</th>
+                    <th scope="col" data-sorttype="number">{{< tool_bass/sortbutton }}{{$label}}{{#str}}configsavedon, tool_bass{{/str}}{{/label}}{{/ tool_bass/sortbutton }}</th>
                     <th scope="col"><span class="visually-hidden">{{#str}}actions{{/str}}</span></th>
                 </tr>
             </thead>
@@ -95,7 +98,7 @@
                 {{#presets}}
                     <tr>
                         <td>{{name}}</td>
-                        <td>{{timemodified}}</td>
+                        <td data-sortvalue="{{timesort}}">{{timemodified}}</td>
                         <td>
                             <a class="btn btn-secondary btn-sm" href="{{loadurl}}">
                                 {{#str}}load, tool_bass{{/str}}<span class="visually-hidden"> {{name}}</span>

@@ -88,6 +88,7 @@ class activitytable implements \renderable, \templatable {
         foreach ($this->eligible as $entry) {
             $graded = $graded || $entry->gradepass !== null;
         }
+        $position = 0;
         foreach ($this->eligible as $cmid => $entry) {
             [$namehtml, $nametext] = self::activity_name($entry->cm);
             $activities[] = [
@@ -97,9 +98,12 @@ class activitytable implements \renderable, \templatable {
                 'selectlabel' => get_string('selectactivity', 'tool_bass', $nametext),
                 'url' => $entry->cm->url ? $entry->cm->url->out(false) : null,
                 'section' => $entry->section,
+                'position' => $position++,
                 'selected' => isset($selected[(int) $cmid]),
                 'maxgrade' => $entry->grademax !== null ? format_float($entry->grademax, $entry->decimals) : '-',
+                'maxgradesort' => $entry->grademax !== null ? (string) $entry->grademax : '',
                 'gradepass' => $entry->gradepass !== null ? format_float($entry->gradepass, $entry->decimals) : '-',
+                'gradepasssort' => $entry->gradepass !== null ? (string) $entry->gradepass : '',
                 'completion' => $this->showcompletion ? self::completion_text((int) $entry->cm->completion) : '',
             ];
         }

@@ -27,8 +27,10 @@
 
 require(__DIR__ . '/../../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
+require_once($CFG->libdir . '/tablelib.php');
 
 use core\output\notification;
+use core_table\flexible_table;
 use tool_bass\local\saved_configs;
 
 admin_externalpage_setup('tool_bass_presets');
@@ -62,20 +64,48 @@ $presets = saved_configs::list(saved_configs::PRESETS, null);
 if (!$presets) {
     echo $OUTPUT->notification(get_string('nopresets', 'tool_bass'), notification::NOTIFY_INFO);
 } else {
-    $table = new html_table();
-    $table->head = [
+    $pluginman = core_plugin_manager::instance();
+    foreach ($presets as $preset) {
+        $preset->typename = $pluginman->get_plugin_info('mod_' . $preset->modname)
+            ? get_string('modulename', $preset->modname) : $preset->modname;
+    }
+
+    $table = new flexible_table('tool_bass_presets');
+    $table->define_columns(['typename', 'name', 'timemodified', 'actions']);
+    $table->define_headers([
         get_string('activitytype', 'tool_bass'),
         get_string('presetname', 'tool_bass'),
         get_string('configsavedon', 'tool_bass'),
         html_writer::span(get_string('actions'), 'visually-hidden'),
-    ];
-    $table->attributes['class'] = 'generaltable w-auto';
-    $pluginman = core_plugin_manager::instance();
+    ]);
+    $table->define_baseurl($url);
+    $table->set_attribute('id', 'tool_bass_presets');
+    $table->set_attribute('class', 'generaltable w-auto');
+    $table->sortable(true, 'typename');
+    $table->no_sorting('actions');
+    $table->collapsible(false);
+    $table->setup();
+
+    // The type is sorted by its translated name, so this is done here, least important column first.
+    // The list is in name order within a type, and the sorts keep the order of equal rows.
+    foreach (array_reverse($table->get_sort_columns(), true) as $column => $order) {
+        $descending = (int) $order === SORT_DESC;
+        if ($descending) {
+            $presets = array_reverse($presets, true);
+        }
+        core_collator::asort_objects_by_property(
+            $presets,
+            $column,
+            $column === 'timemodified' ? core_collator::SORT_NUMERIC : core_collator::SORT_STRING
+        );
+        if ($descending) {
+            $presets = array_reverse($presets, true);
+        }
+    }
+
     foreach ($presets as $preset) {
-        $typename = $pluginman->get_plugin_info('mod_' . $preset->modname)
-            ? get_string('modulename', $preset->modname) : $preset->modname;
-        $table->data[] = [
-            s($typename),
+        $table->add_data([
+            s($preset->typename),
             s($preset->name),
             userdate($preset->timemodified, get_string('strftimedatetimeshort', 'core_langconfig')),
             html_writer::link(
@@ -83,8 +113,8 @@ if (!$presets) {
                 get_string('delete') . html_writer::span(' ' . s($preset->name), 'visually-hidden'),
                 ['class' => 'btn btn-outline-danger btn-sm']
             ),
-        ];
+        ]);
     }
-    echo html_writer::table($table);
+    $table->finish_output();
 }
 echo $OUTPUT->footer();

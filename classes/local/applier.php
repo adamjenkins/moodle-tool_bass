@@ -23,8 +23,9 @@ use mod_quiz\quiz_settings;
  *
  * Per activity, in its own database transaction (a failing activity is rolled back and
  * reported, the others carry on):
- * 1. quiz maximum grade changed: grade_calculator::update_quiz_maximum_grade(), which rescales
- *    the quiz's grades and feedback boundaries as the quiz's Questions page does;
+ * 1. quiz maximum grade changed (needs mod/quiz:manage on the quiz):
+ *    grade_calculator::update_quiz_maximum_grade(), which rescales the quiz's grades and
+ *    feedback boundaries as the quiz's Questions page does;
  * 2. the plan's POST data (the activity's current settings with the ticked ones replaced) is
  *    posted to the activity's edit form; get_data() runs the form's validation, and
  *    update_moduleinfo() saves it exactly as course/modedit.php does — the module's
@@ -109,6 +110,7 @@ class applier {
         $course = $cm->get_course();
 
         if ($plan->get_maxgrade() !== null) {
+            require_capability('mod/quiz:manage', $cm->context);
             quiz_settings::create((int) $cm->instance)->get_grade_calculator()
                 ->update_quiz_maximum_grade($plan->get_maxgrade());
         }

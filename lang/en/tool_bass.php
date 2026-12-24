@@ -49,6 +49,7 @@ $string['error_form'] = 'The settings form of this activity could not be used: {
 $string['error_frozen'] = 'This setting is locked on this activity (for example, because it already has attempts), so it cannot be changed.';
 $string['error_gradelocked'] = 'A grade item of this activity is locked in the gradebook. Unlock it before changing the activity\'s settings here.';
 $string['error_maxgrade'] = 'Enter a maximum grade greater than 0 and less than 100000.';
+$string['error_maxgradepermission'] = 'You do not have permission to change the maximum grade of this quiz.';
 $string['error_noactivities'] = 'Select at least one activity in the table.';
 $string['error_nosettings'] = 'Tick "Change" next to at least one setting.';
 $string['error_notinform'] = 'This activity does not have this setting, or you may not change it here.';

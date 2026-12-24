@@ -240,6 +240,7 @@ $configlist = function (int $owner, string $param, bool $deletable) use ($url, $
     foreach (saved_configs::list($owner, $modname) as $config) {
         $configs[] = [
             'name' => $config->name,
+            'timesort' => (int) $config->timemodified,
             'timemodified' => userdate($config->timemodified, get_string('strftimedatetimeshort', 'core_langconfig')),
             'loadurl' => (new moodle_url($url, [$param => $config->id, 'sesskey' => sesskey()]))->out(false),
             'deleteurl' => $deletable ? (new moodle_url($baseurl, ['deleteconfig' => $config->id]))->out(false) : null,

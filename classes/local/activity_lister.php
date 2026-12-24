@@ -20,8 +20,9 @@ namespace tool_bass\local;
  * The activities of a course a user may bulk edit, by type, in course-page order.
  *
  * An activity is eligible when it is not being deleted, its type has a settings form and is
- * shown on the course page, and the user may edit its settings
- * (moodle/course:manageactivities in its context, as course/modedit.php requires).
+ * shown on the course page, the user can see it (a hidden activity needs
+ * moodle/course:viewhiddenactivities), and the user may edit its settings
+ * (moodle/course:manageactivities in its context), as course/modedit.php requires.
  * Client-supplied course module ids must always be filtered through this list.
  *
  * @package    tool_bass
@@ -32,12 +33,15 @@ class activity_lister {
     /**
      * Whether an activity can be bulk edited by a user.
      *
-     * @param \cm_info $cm
+     * @param \cm_info $cm from that user's modinfo: uservisible is worked out for the modinfo's user
      * @param int $userid
      * @return bool
      */
     protected static function is_eligible(\cm_info $cm, int $userid): bool {
         if (!empty($cm->deletioninprogress)) {
+            return false;
+        }
+        if (!$cm->uservisible) {
             return false;
         }
         if (!plugin_supports('mod', $cm->modname, FEATURE_CAN_DISPLAY, true)) {

@@ -73,4 +73,44 @@ final class activity_lister_test extends \advanced_testcase {
             $eligible
         ));
     }
+
+    /**
+     * A hidden activity is listed only for a user who can see it, whoever the current user is.
+     */
+    public function test_hidden_activities_need_the_capability_to_see_them(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course(['summary' => '']);
+        $teacher = $generator->create_and_enrol($course, 'editingteacher');
+        $manager = $generator->create_and_enrol($course, 'manager');
+        $shown = $generator->create_module('assign', ['course' => $course->id, 'name' => 'Shown']);
+        $hidden = $generator->create_module('assign', ['course' => $course->id, 'name' => 'Hidden', 'visible' => 0]);
+        $generator->create_module('page', ['course' => $course->id, 'visible' => 0]);
+
+        // Editing teachers keep moodle/course:manageactivities.
+        assign_capability(
+            'moodle/course:viewhiddenactivities',
+            CAP_PROHIBIT,
+            $DB->get_field('role', 'id', ['shortname' => 'editingteacher']),
+            \context_course::instance($course->id),
+            true
+        );
+        accesslib_clear_all_caches_for_unit_testing();
+
+        $this->setUser($manager);
+        $this->assertSame(
+            [(int) $shown->cmid],
+            array_keys(activity_lister::get_eligible((int) $course->id, 'assign', (int) $teacher->id))
+        );
+        $types = activity_lister::get_types((int) $course->id, (int) $teacher->id);
+        $this->assertSame(['assign'], array_keys($types));
+        $this->assertSame(1, $types['assign']['count']);
+
+        $this->setUser($teacher);
+        $this->assertSame(
+            [(int) $shown->cmid, (int) $hidden->cmid],
+            array_keys(activity_lister::get_eligible((int) $course->id, 'assign', (int) $manager->id))
+        );
+    }
 }

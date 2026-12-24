@@ -30,7 +30,8 @@ of that you may edit, with their number.
 The page then lists the course's activities of that type in course-page order
 (a subsection's activities inline, where the subsection sits), with their
 section, maximum grade and grade to pass (for graded types) and completion
-tracking. A **Filter by name** box shows only the activities whose name contains
+tracking. A click on a column heading sorts the table (Section sorts in course
+order), and a second click reverses it. A **Filter by name** box shows only the activities whose name contains
 the typed text (ignoring case); the select-all box then ticks or unticks the shown
 activities only, and hidden activities keep their ticks.
 
@@ -78,7 +79,8 @@ Extras:
 - **Grade to pass as a percentage** of each activity's own maximum grade, for
   every graded type ("Grade to pass entered as").
 - **Quiz maximum grade** (the quiz settings form has none): existing grades and
-  overall feedback boundaries are rescaled, as on the quiz's Questions page.
+  overall feedback boundaries are rescaled, as on the quiz's Questions page. It
+  needs `mod/quiz:manage` on the quiz, as that page does.
 
 What happens when a setting changes is what happens on the edit page, for
 example:
@@ -111,7 +113,8 @@ The page needs `tool/bass:manage` in the course (editing teachers and managers
 by default; `RISK_DATALOSS | RISK_CONFIG`, because it changes settings in bulk,
 rescales grades and resets completion). Only activities on which the user also
 has `moodle/course:manageactivities` (what the edit page requires) are listed and
-changed.
+changed, and a hidden activity only if the user can see hidden activities. Changing
+a quiz's maximum grade also needs `mod/quiz:manage` on that quiz.
 
 ## Privacy
 

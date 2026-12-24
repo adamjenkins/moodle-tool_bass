@@ -147,6 +147,11 @@ class planner {
             }
             $currentvalues[bulk_form::MAXGRADE] = $oldmax;
             if (abs($newmax - $oldmax) > 1e-7) {
+                if (!has_capability('mod/quiz:manage', $cm->context)) {
+                    // What the quiz's Questions page, where this grade is set, requires.
+                    $plan->add_error(get_string('error_maxgradepermission', 'tool_bass'));
+                    return $plan;
+                }
                 $plan->set_maxgrade($newmax);
                 // The quiz form validates the grade to pass against its hidden grade field.
                 $merged['grade'] = (string) $newmax;

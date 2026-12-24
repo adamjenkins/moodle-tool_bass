@@ -1,5 +1,16 @@
 # Changes
 
+## v0.2.1
+
+- Changing a quiz's maximum grade in bulk now needs the permission to manage
+  that quiz (`mod/quiz:manage`), as on the quiz's own Questions page. Before,
+  someone who could edit activities but not manage quizzes could change it. The
+  preview lists the quizzes where the permission is missing, and skips them.
+- Hidden activities are no longer listed to people who are not allowed to see
+  hidden activities.
+- The tables can be sorted: click a column heading in the activity list, the
+  saved configurations or the presets; click again to reverse the order.
+
 ## v0.2.0
 
 - First release of `tool_bass`. It is numbered after `tool_quizbulkedit`'s last

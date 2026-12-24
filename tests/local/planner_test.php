@@ -332,6 +332,83 @@ final class planner_test extends \advanced_testcase {
     }
 
     /**
+     * Take mod/quiz:manage away from editing teachers in a context.
+     *
+     * @param \context $context
+     */
+    private function prohibit_quiz_manage(\context $context): void {
+        global $DB;
+        $role = $DB->get_field('role', 'id', ['shortname' => 'editingteacher']);
+        assign_capability('mod/quiz:manage', CAP_PROHIBIT, $role, $context, true);
+        accesslib_clear_all_caches_for_unit_testing();
+    }
+
+    /**
+     * The maximum grade of a quiz changes only for a user with mod/quiz:manage on that quiz.
+     */
+    public function test_quiz_maxgrade_needs_the_quiz_permission(): void {
+        global $DB;
+        $course = $this->create_bass_course();
+        $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $allowed = $this->getDataGenerator()->create_module('quiz', ['course' => $course->id, 'grade' => 10]);
+        $refused = $this->getDataGenerator()->create_module('quiz', ['course' => $course->id, 'grade' => 10]);
+        $this->prohibit_quiz_manage(\context_module::instance($refused->cmid));
+        $this->setUser($teacher);
+        $cms = [$this->bass_cm((int) $allowed->cmid), $this->bass_cm((int) $refused->cmid)];
+        $this->set_bass_page($course, 'quiz');
+        $form = $this->bass_form($cms[0], [bulk_form::MAXGRADE => '40'], [bulk_form::MAXGRADE]);
+        $this->assertTrue($form->has_setting(bulk_form::MAXGRADE));
+
+        $plans = $this->plan($form, $cms);
+        $results = $this->apply($plans);
+
+        $this->assertEquals(10.0, (float) $DB->get_field('quiz', 'grade', ['id' => $refused->id]));
+        $this->assertSame(apply_result::SKIPPED, $results[$cms[1]->id]->status);
+        $this->assertSame([get_string('error_maxgradepermission', 'tool_bass')], $plans[$cms[1]->id]->get_errors());
+        $this->assertSame(apply_result::APPLIED, $results[$cms[0]->id]->status, implode(' ', $results[$cms[0]->id]->messages));
+        $this->assertEquals(40.0, (float) $DB->get_field('quiz', 'grade', ['id' => $allowed->id]));
+    }
+
+    /**
+     * The permission is checked again when the plan is applied.
+     */
+    public function test_quiz_maxgrade_permission_is_checked_on_apply(): void {
+        global $DB;
+        $course = $this->create_bass_course();
+        $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $quiz = $this->getDataGenerator()->create_module('quiz', ['course' => $course->id, 'grade' => 10]);
+        $this->setUser($teacher);
+        $cm = $this->bass_cm((int) $quiz->cmid);
+        $this->set_bass_page($course, 'quiz');
+        $form = $this->bass_form($cm, [bulk_form::MAXGRADE => '40'], [bulk_form::MAXGRADE]);
+        $plans = $this->plan($form, [$cm]);
+        $this->assertTrue($plans[$cm->id]->can_apply(), implode(' ', $plans[$cm->id]->get_errors()));
+
+        $this->prohibit_quiz_manage($cm->context);
+        $results = $this->apply($plans);
+
+        $this->assertEquals(10.0, (float) $DB->get_field('quiz', 'grade', ['id' => $quiz->id]));
+        $this->assertSame(apply_result::FAILED, $results[$cm->id]->status);
+    }
+
+    /**
+     * The maximum grade is not offered to a user who may not change it on any quiz of the course.
+     */
+    public function test_quiz_maxgrade_is_not_offered_without_the_quiz_permission(): void {
+        $course = $this->create_bass_course();
+        $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $quiz = $this->getDataGenerator()->create_module('quiz', ['course' => $course->id]);
+        $this->prohibit_quiz_manage(\context_course::instance($course->id));
+        $this->setUser($teacher);
+        $this->set_bass_page($course, 'quiz');
+
+        $form = $this->bass_form($this->bass_cm((int) $quiz->cmid), [], []);
+
+        $this->assertFalse($form->has_setting(bulk_form::MAXGRADE));
+        $this->assertTrue($form->has_setting('gradepass'));
+    }
+
+    /**
      * The activity's own validation refuses a grade to pass above its maximum grade; nothing is written.
      */
     public function test_form_validation_refuses_per_activity(): void {

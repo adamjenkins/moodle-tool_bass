@@ -21,7 +21,8 @@
     order, each with a selection checkbox. The checkboxes sit outside the settings form
     and carry form="formid" so they post with it as cmids[]. A Filter by name box hides
     the rows whose name does not contain the typed text; the select-all checkbox acts on
-    the shown rows only.
+    the shown rows only. A click on a column heading sorts the rows; Section sorts in
+    course order.
 
     Classes required for JS:
     * none
@@ -32,6 +33,9 @@
     * data-region="tool_bass-selectall" - the select-all checkbox
     * data-region="tool_bass-row" with data-name - an activity's row (data-name is the plain-text name)
     * data-region="tool_bass-select" - an activity's selection checkbox
+    * data-region="tool_bass-sortable" - a table whose rows can be sorted
+    * data-sorttype on a th - text or number: the column can be sorted
+    * data-sortvalue on a td - the value to sort by, when it is not the cell's text
     * data-region="tool_bass-nomatch" - the row shown when the filter matches nothing
 
     Context variables required for this template:
@@ -47,9 +51,12 @@
       * selectlabel string - the accessible name of the selection checkbox (plain text)
       * url string|null - the activity's page
       * section string - the section's name (plain text)
+      * position int - the activity's place in course order, to sort by section
       * selected bool - whether the activity is ticked
       * maxgrade string - the formatted maximum grade, or -
+      * maxgradesort string - the maximum grade as a plain number, or empty
       * gradepass string - the formatted grade to pass, or -
+      * gradepasssort string - the grade to pass as a plain number, or empty
       * completion string - the completion tracking (when showcompletion)
 
     Example context (json):
@@ -67,9 +74,12 @@
                 "selectlabel": "Select Essay 1",
                 "url": "https://example.com/mod/assign/view.php?id=12",
                 "section": "Week 1",
+                "position": 0,
                 "selected": true,
                 "maxgrade": "100.00",
+                "maxgradesort": "100",
                 "gradepass": "50.00",
+                "gradepasssort": "50",
                 "completion": "Add requirements"
             },
             {
@@ -79,9 +89,12 @@
                 "selectlabel": "Select Essay 2",
                 "url": "https://example.com/mod/assign/view.php?id=13",
                 "section": "Week 2",
+                "position": 1,
                 "selected": false,
                 "maxgrade": "20.00",
+                "maxgradesort": "20",
                 "gradepass": "0.00",
+                "gradepasssort": "0",
                 "completion": "None"
             }
         ]
@@ -97,7 +110,7 @@
     </div>
     {{/hasrows}}
     <div class="table-responsive">
-        <table class="table table-hover table-striped generaltable" id="tool_bass_table">
+        <table class="table table-hover table-striped generaltable" id="tool_bass_table" data-region="tool_bass-sortable">
             <thead>
                 <tr>
                     <th scope="col">
@@ -105,14 +118,14 @@
                             data-region="tool_bass-selectall" title="{{#str}}selectallshown, tool_bass{{/str}}">
                         <label class="visually-hidden" for="tool_bass_selectall">{{#str}}selectallshown, tool_bass{{/str}}</label>
                     </th>
-                    <th scope="col">{{#str}}name{{/str}}</th>
-                    <th scope="col">{{#str}}section{{/str}}</th>
+                    <th scope="col" data-sorttype="text">{{< tool_bass/sortbutton }}{{$label}}{{#str}}name{{/str}}{{/label}}{{/ tool_bass/sortbutton }}</th>
+                    <th scope="col" data-sorttype="number">{{< tool_bass/sortbutton }}{{$label}}{{#str}}section{{/str}}{{/label}}{{/ tool_bass/sortbutton }}</th>
                     {{#showgrades}}
-                    <th scope="col">{{#str}}maximumgrade{{/str}}</th>
-                    <th scope="col">{{#str}}gradepass, grades{{/str}}</th>
+                    <th scope="col" data-sorttype="number">{{< tool_bass/sortbutton }}{{$label}}{{#str}}maximumgrade{{/str}}{{/label}}{{/ tool_bass/sortbutton }}</th>
+                    <th scope="col" data-sorttype="number">{{< tool_bass/sortbutton }}{{$label}}{{#str}}gradepass, grades{{/str}}{{/label}}{{/ tool_bass/sortbutton }}</th>
                     {{/showgrades}}
                     {{#showcompletion}}
-                    <th scope="col">{{#str}}completion, completion{{/str}}</th>
+                    <th scope="col" data-sorttype="text">{{< tool_bass/sortbutton }}{{$label}}{{#str}}completion, completion{{/str}}{{/label}}{{/ tool_bass/sortbutton }}</th>
                     {{/showcompletion}}
                 </tr>
             </thead>
@@ -130,10 +143,10 @@
                         <label class="visually-hidden" for="tool_bass_cm_{{cmid}}">{{selectlabel}}</label>
                     </td>
                     <td>{{#url}}<a href="{{url}}">{{{name}}}</a>{{/url}}{{^url}}{{{name}}}{{/url}}</td>
-                    <td>{{section}}</td>
+                    <td data-sortvalue="{{position}}">{{section}}</td>
                     {{#showgrades}}
-                    <td>{{maxgrade}}</td>
-                    <td>{{gradepass}}</td>
+                    <td data-sortvalue="{{maxgradesort}}">{{maxgrade}}</td>
+                    <td data-sortvalue="{{gradepasssort}}">{{gradepass}}</td>
                     {{/showgrades}}
                     {{#showcompletion}}
                     <td>{{completion}}</td>

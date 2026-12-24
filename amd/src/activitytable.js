@@ -14,8 +14,8 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Filter the activity table by name, drive its select-all checkbox, and mark a preview
- * stale when the settings or the selection change after it.
+ * Filter the activity table by name, drive its select-all checkbox, sort the page's tables, and
+ * mark a preview stale when the settings or the selection change after it.
  *
  * The select-all acts on the rows the filter shows only; hidden rows keep their
  * ticks, and the select-all reflects the shown rows only. The stale bar and the
@@ -94,6 +94,70 @@ const initTable = wrapper => {
 };
 
 /**
+ * A comparison of texts in the page's language, with numbers in them compared as numbers.
+ *
+ * @returns {Intl.Collator}
+ */
+const getCollator = () => {
+    const options = {numeric: true, sensitivity: 'base'};
+    try {
+        return new Intl.Collator(document.documentElement.lang || undefined, options);
+    } catch (error) {
+        // Some Moodle language codes are not valid language tags: use the browser's language.
+        return new Intl.Collator(undefined, options);
+    }
+};
+
+/**
+ * Sort a table's rows when a column heading is pressed: ascending first, then the other way round.
+ *
+ * Rows are moved, not rebuilt, so ticks and the name filter's hidden rows are kept. The heading's
+ * aria-sort attribute holds the current order.
+ *
+ * @param {HTMLTableElement} table the table.
+ */
+const initSort = table => {
+    const collator = getCollator();
+    const headings = Array.from(table.querySelectorAll('th[data-sorttype]'));
+    const showOrder = () => headings.forEach(heading => {
+        heading.querySelectorAll('[data-sorticon]').forEach(icon => {
+            icon.hidden = icon.dataset.sorticon !== heading.getAttribute('aria-sort');
+        });
+    });
+
+    const sortBy = heading => {
+        const descending = heading.getAttribute('aria-sort') === 'ascending';
+        const isnumber = heading.dataset.sorttype === 'number';
+        const valueOf = row => {
+            const cell = row.cells[heading.cellIndex];
+            const text = cell.dataset.sortvalue ?? cell.textContent.trim();
+            if (!isnumber) {
+                return text;
+            }
+            // An activity without a grade comes before every grade.
+            return text === '' ? -Infinity : Number(text);
+        };
+        const compare = (a, b) => isnumber ? Number(a > b) - Number(a < b) : collator.compare(a, b);
+
+        const body = table.tBodies[0];
+        // The filter's "no match" row is not an activity: it stays before the sorted rows.
+        const rows = Array.from(body.rows).filter(row => row.dataset.region !== 'tool_bass-nomatch');
+        rows.map(row => ({row, value: valueOf(row)}))
+            .sort((a, b) => descending ? compare(b.value, a.value) : compare(a.value, b.value))
+            .forEach(({row}) => body.append(row));
+
+        headings.forEach(other => other.removeAttribute('aria-sort'));
+        heading.setAttribute('aria-sort', descending ? 'descending' : 'ascending');
+        showOrder();
+    };
+
+    headings.forEach(heading => {
+        heading.querySelector('[data-action="tool_bass-sort"]')?.addEventListener('click', () => sortBy(heading));
+    });
+    showOrder();
+};
+
+/**
  * Mark the preview stale and disable Apply changes when a watched control changes.
  *
  * @param {HTMLFormElement} form the settings form.
@@ -126,7 +190,9 @@ const initStale = (form, formid) => {
 
     /**
      * Snapshot the watched controls' values. Keys are the name plus the index among
-     * same-name controls, so an advcheckbox's hidden input and its checkbox stay distinct.
+     * same-name controls or, for checkboxes and radio buttons, plus their own value: an
+     * advcheckbox's hidden input and its checkbox stay distinct, and sorting the activity
+     * table, which reorders its checkboxes, is not a change.
      *
      * @returns {Map<string, string|boolean>}
      */
@@ -137,7 +203,7 @@ const initStale = (form, formid) => {
             const index = counts[element.name] || 0;
             counts[element.name] = index + 1;
             const checkable = element.type === 'checkbox' || element.type === 'radio';
-            values.set(element.name + '#' + (checkable ? element.value + '#' : '') + index,
+            values.set(element.name + '#' + (checkable ? element.value + '#' : index),
                 checkable ? element.checked : element.value);
         });
         return values;
@@ -186,7 +252,7 @@ const initStale = (form, formid) => {
 };
 
 /**
- * Initialise the activity table and the settings form's preview.
+ * Initialise the activity table, the sortable tables and the settings form's preview.
  *
  * @param {string} formid the id of the settings form.
  */
@@ -195,6 +261,7 @@ export const init = formid => {
     if (wrapper) {
         initTable(wrapper);
     }
+    document.querySelectorAll('table[data-region="tool_bass-sortable"]').forEach(initSort);
     const form = document.getElementById(formid);
     if (form) {
         initStale(form, formid);

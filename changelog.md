@@ -5,6 +5,25 @@ All notable changes to `tool_bass` are documented in this file. Versions before
 `tool_bass` release is 0.2.0, numbered after them because both come from the same
 repository (Composer would otherwise prefer the old 0.1.2).
 
+## [0.2.1] - 2026-12-24
+
+### Fixed
+
+- The quiz maximum grade needs `mod/quiz:manage` in the quiz's context, as
+  `mod/quiz/edit.php` does; before, `tool/bass:manage` and
+  `moodle/course:manageactivities` were enough. The preview reports a quiz where
+  it is missing, `local\applier` checks it again, and the setting is not offered
+  to a user who has it on no quiz of the course.
+- Activities the user cannot see (`cm_info::$uservisible`, for example hidden
+  ones without `moodle/course:viewhiddenactivities`) are no longer listed or
+  counted by `local\activity_lister`.
+
+### Added
+
+- Sortable columns: the activity table, saved configurations and admin presets
+  on the course page (in the browser, `tool_bass/activitytable`, new template
+  `tool_bass/sortbutton`), and `presets.php` (`flexible_table`).
+
 ## [0.2.0] - 2026-10-16
 
 ### Changed
